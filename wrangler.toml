@@ -15,6 +15,3 @@ DAILY_LIMIT="5"
 binding="DB"
 database_name="jiresse"
 database_id="8d661eec-4bdf-4ebf-988a-1302ed845778"
-[[r2_buckets]]
-binding="FILES"
-bucket_name="jiresse-files"
