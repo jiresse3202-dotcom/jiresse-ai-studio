@@ -7,7 +7,7 @@ directory="dist"
 not_found_handling="single-page-application"
 run_worker_first=["/api/*"]
 [vars]
-APP_URL="https://jiresse-ai-studio.VOTRE-SOUS-DOMAINE.workers.dev"
+APP_URL="https://jiresse-ai-studio.jiresse3202.workers.dev"
 IMAGE_MODEL="gemini-3.1-flash-lite-image"
 ALLOW_PAID="false"
 DAILY_LIMIT="5"
