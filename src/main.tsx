@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { createAuthClient } from "better-auth/react";
 import "./style.css";
+import Profile from "./Profile";
 import Home from "./Home";
 import Prompts from "./Prompts";
 const auth = createAuthClient();
@@ -62,7 +63,7 @@ function App() {
   const [form, setForm] = useState<boolean | null>(null);
   return <main className="mx-auto max-w-md p-5 space-y-6">
     <header className="border-b border-gold pb-4"><h1 className="font-serif text-3xl text-gold">JIRESSE AI STUDIO</h1><p>CREATE WITHOUT LIMITS</p></header>
-    {isPending ? <p>Chargement…</p> : data ? <><p>Bienvenue, {data.user.name}</p><nav className="flex gap-6">{[["studio", "Studio"], ["prompts", "Prompts"]].map(([k, l]) => <button key={k} className={tab === k ? "text-gold underline" : ""} onClick={() => setTab(k)}>{l}</button>)}</nav>{tab === "studio" ? <Studio /> : <Prompts />}</> : form === null ? <Home go={setForm} /> : <Login start={form} back={() => setForm(null)} />}
+    {isPending ? <p>Chargement…</p> : data ? <><p>Bienvenue, {data.user.name}</p><nav className="flex gap-6">{[["studio", "Studio"], ["prompts", "Prompts"], ["profile", "Profil"]].map(([k, l]) => <button key={k} className={tab === k ? "text-gold underline" : ""} onClick={() => setTab(k)}>{l}</button>)}</nav>{tab === "studio" ? <Studio /> : tab === "prompts" ? <Prompts /> : <Profile auth={auth} user={data.user} />}</> : form === null ? <Home go={setForm} /> : <Login start={form} back={() => setForm(null)} />}
   </main>;
 }
 createRoot(document.getElementById("root")!).render(<App />);
