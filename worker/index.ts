@@ -58,5 +58,29 @@ export default { async fetch(req: Request, env: any) {
     const f = await env.FILES.get(row.fileKey);
     return f ? new Response(f.body, { headers: { "Content-Type": f.httpMetadata.contentType, "Cache-Control": "private, no-store" } }) : json({ error: "Introuvable." }, 404);
   }
+  const pm = p.match(/^\/api\/prompts(?:\/([\w-]+)(\/favorite)?)?$/);
+  if (pm) {
+    const [, id, isFav] = pm;
+    if (!id && req.method === "GET")
+      return json((await env.DB.prepare("SELECT p.id,p.title,p.body,p.category,f.promptId IS NOT NULL AS favorite FROM prompt p LEFT JOIN favorites f ON f.promptId=p.id AND f.userId=?1 WHERE p.userId=?1 ORDER BY p.updatedAt DESC").bind(uid).all()).results);
+    if (id && !(await env.DB.prepare("SELECT 1 FROM prompt WHERE id=? AND userId=?").bind(id, uid).first())) return json({ error: "Introuvable." }, 404);
+    if (isFav) {
+      if (req.method === "PUT") await env.DB.prepare("INSERT OR IGNORE INTO favorites(userId,promptId) VALUES(?,?)").bind(uid, id).run();
+      else if (req.method === "DELETE") await env.DB.prepare("DELETE FROM favorites WHERE userId=? AND promptId=?").bind(uid, id).run();
+      return json({ ok: true });
+    }
+    if (id && req.method === "DELETE") {
+      await env.DB.batch([env.DB.prepare("DELETE FROM favorites WHERE promptId=?").bind(id), env.DB.prepare("DELETE FROM prompt WHERE id=? AND userId=?").bind(id, uid)]);
+      return json({ ok: true });
+    }
+    if ((!id && req.method === "POST") || (id && req.method === "PUT")) {
+      const b: any = await req.json().catch(() => null);
+      const [title, body, category] = [b?.title, b?.body, b?.category].map(v => String(v ?? "").trim());
+      if (!title || title.length > 100 || !body || body.length > 2000 || !category || category.length > 40) return json({ error: "Champs invalides." }, 400);
+      if (id) await env.DB.prepare("UPDATE prompt SET title=?,body=?,category=?,updatedAt=unixepoch() WHERE id=? AND userId=?").bind(title, body, category, id, uid).run();
+      else await env.DB.prepare("INSERT INTO prompt(id,userId,title,body,category) VALUES(?,?,?,?,?)").bind(crypto.randomUUID(), uid, title, body, category).run();
+      return json({ ok: true });
+    }
+  }
   return json({ error: "Route inconnue." }, 404);
 } };
