@@ -2,6 +2,15 @@ import { betterAuth } from "better-auth";
 const auth = (env: any) => betterAuth({
   database: env.DB, baseURL: env.APP_URL, secret: env.BETTER_AUTH_SECRET,
   emailAndPassword: { enabled: true },
+  user: { deleteUser: { enabled: true,
+    // Efface les fichiers (si R2 est activé) avant que la base ne supprime les lignes en cascade
+    beforeDelete: async (u: { id: string }) => {
+      if (env.FILES) {
+        const rows = await env.DB.prepare("SELECT fileKey FROM generation WHERE userId=? AND fileKey IS NOT NULL").bind(u.id).all();
+        for (const r of rows.results) await env.FILES.delete(r.fileKey);
+      }
+      await env.DB.prepare("DELETE FROM api_logs WHERE userId=?").bind(u.id).run();
+    } } },
   socialProviders: env.GOOGLE_CLIENT_ID ? { google: { clientId: env.GOOGLE_CLIENT_ID, clientSecret: env.GOOGLE_CLIENT_SECRET } } : {},
 });
 const json = (d: unknown, status = 200) => Response.json(d, { status });
