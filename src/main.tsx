@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { createAuthClient } from "better-auth/react";
 import "./style.css";
+import Prompts from "./Prompts";
 const auth = createAuthClient();
 const field = "w-full rounded-lg bg-neutral-900 border border-neutral-700 p-3";
 const gold = "w-full rounded-lg bg-gold text-black font-semibold p-3 disabled:opacity-50";
@@ -55,9 +56,10 @@ function Studio() {
 }
 function App() {
   const { data, isPending } = auth.useSession();
+  const [tab, setTab] = useState("studio");
   return <main className="mx-auto max-w-md p-5 space-y-6">
     <header className="border-b border-gold pb-4"><h1 className="font-serif text-3xl text-gold">JIRESSE AI STUDIO</h1><p>CREATE WITHOUT LIMITS</p></header>
-    {isPending ? <p>Chargement…</p> : data ? <><p>Bienvenue, {data.user.name}</p><Studio /></> : <Login />}
+    {isPending ? <p>Chargement…</p> : data ? <><p>Bienvenue, {data.user.name}</p><nav className="flex gap-6">{[["studio", "Studio"], ["prompts", "Prompts"]].map(([k, l]) => <button key={k} className={tab === k ? "text-gold underline" : ""} onClick={() => setTab(k)}>{l}</button>)}</nav>{tab === "studio" ? <Studio /> : <Prompts />}</> : <Login />}
   </main>;
 }
 createRoot(document.getElementById("root")!).render(<App />);
