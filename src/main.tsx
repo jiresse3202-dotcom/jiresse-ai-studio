@@ -2,13 +2,14 @@ import { useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { createAuthClient } from "better-auth/react";
 import "./style.css";
+import Home from "./Home";
 import Prompts from "./Prompts";
 const auth = createAuthClient();
 const field = "w-full rounded-lg bg-neutral-900 border border-neutral-700 p-3";
 const gold = "w-full rounded-lg bg-gold text-black font-semibold p-3 disabled:opacity-50";
 
-function Login() {
-  const [f, set] = useState({ name: "", email: "", password: "" }), [signup, setSignup] = useState(false), [err, setErr] = useState("");
+function Login({ start, back }: { start: boolean; back: () => void }) {
+  const [f, set] = useState({ name: "", email: "", password: "" }), [signup, setSignup] = useState(start), [err, setErr] = useState("");
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     const r = signup ? await auth.signUp.email(f) : await auth.signIn.email(f);
@@ -22,6 +23,7 @@ function Login() {
     <button type="button" className={field} onClick={() => auth.signIn.social({ provider: "google" })}>Continuer avec Google</button>
     <button type="button" className="underline" onClick={() => setSignup(!signup)}>{signup ? "J’ai déjà un compte" : "Créer un compte"}</button>
     <p role="alert" className="text-red-400">{err}</p>
+    <button type="button" className="underline" onClick={back}>Retour à l’accueil</button>
   </form>;
 }
 function Studio() {
@@ -51,15 +53,16 @@ function Studio() {
         <button onClick={async () => { if (confirm("Supprimer cette image ?")) { await fetch(`/api/gallery/${i.id}`, { method: "DELETE" }); load(); } }}>Supprimer</button>
       </div>
     </figure>)}
-    <button className={field} onClick={() => auth.signOut()}>Se déconnecter</button>
+    <button className={field} onClick={async () => { await auth.signOut(); location.reload(); }}>Se déconnecter</button>
   </div>;
 }
 function App() {
   const { data, isPending } = auth.useSession();
   const [tab, setTab] = useState("studio");
+  const [form, setForm] = useState<boolean | null>(null);
   return <main className="mx-auto max-w-md p-5 space-y-6">
     <header className="border-b border-gold pb-4"><h1 className="font-serif text-3xl text-gold">JIRESSE AI STUDIO</h1><p>CREATE WITHOUT LIMITS</p></header>
-    {isPending ? <p>Chargement…</p> : data ? <><p>Bienvenue, {data.user.name}</p><nav className="flex gap-6">{[["studio", "Studio"], ["prompts", "Prompts"]].map(([k, l]) => <button key={k} className={tab === k ? "text-gold underline" : ""} onClick={() => setTab(k)}>{l}</button>)}</nav>{tab === "studio" ? <Studio /> : <Prompts />}</> : <Login />}
+    {isPending ? <p>Chargement…</p> : data ? <><p>Bienvenue, {data.user.name}</p><nav className="flex gap-6">{[["studio", "Studio"], ["prompts", "Prompts"]].map(([k, l]) => <button key={k} className={tab === k ? "text-gold underline" : ""} onClick={() => setTab(k)}>{l}</button>)}</nav>{tab === "studio" ? <Studio /> : <Prompts />}</> : form === null ? <Home go={setForm} /> : <Login start={form} back={() => setForm(null)} />}
   </main>;
 }
 createRoot(document.getElementById("root")!).render(<App />);
